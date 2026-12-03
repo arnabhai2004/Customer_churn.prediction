@@ -1,41 +1,74 @@
 import streamlit as st
+import pandas as pd
 import joblib
-import numpy as np
 
-scaler = joblib.load("scaler.pkl")
+# Load model
 model = joblib.load("model.pkl")
 
-st.title("Churn Prediction App")
+# Website title
+st.title("Customer Churn Prediction")
 
-st.divider()
+# Customer information
+age = st.number_input("Age", 18, 100, 40)
 
-st.write("Please enter the values and hit the prediction button for getting a prediction.")
+gender = st.selectbox(
+    "Gender", ["Male", "Female"]
+)
 
-st.divider()
+tenure = st.number_input(
+    "Tenure", 0, 130, 12
+)
 
-age = st.number_input("Enter age", min_value=10, max_value=100, value=30)
+charges = st.number_input(
+    "Monthly Charges", value=70.0
+)
 
-gender = st.selectbox("Select gender", options=["Male", "Female"])
+contract = st.selectbox(
+    "Contract Type",
+    ["Month-to-Month", "One-Year", "Two-Year"]
+)
 
-tenure = st.number_input("Enter tenure (in months)", min_value=0, max_value=130, value=5)
+internet = st.selectbox(
+    "Internet Service",
+    ["Fiber Optic", "DSL", "None"]
+)
 
-monthlycharge = st.number_input("Enter monthly charge", min_value=0.0, max_value=1000.0, value=50.0)
-
-st.divider()
-
-predictbutton = st.button("Predict")  
-
-if predictbutton:
-    gender_selected = 1 if gender == "Female" else 0
-    x = np.array([[age, gender_selected, tenure, monthlycharge]])
-    x_scaled = scaler.transform(x)
-
-    prediction = model.predict(x_scaled)[0]
-    predicted = 'Yes' if prediction == 1 else 'No'
-
-    st.balloons()  
-
-    st.write(f"The predicted class is: {predicted}")
-
+if internet == "None":
+    tech_support = "No"
 else:
-    st.write("Please click the prediction button to get the prediction.")
+    tech_support = st.selectbox(
+        "Tech Support", ["Yes", "No"]
+    )
+
+# Prediction button
+if st.button("Predict"):
+
+    # Create customer data
+    customer = pd.DataFrame([{
+        "Age": age,
+        "Gender": gender,
+        "Tenure": tenure,
+        "MonthlyCharges": charges,
+        "ContractType": contract,
+        "InternetService": internet,
+        "TechSupport": tech_support
+    }])
+
+    # Predict probability
+    probability = model.predict_proba(customer)[0][1]
+
+    # Risk calculation
+    if probability < 0.40:
+        risk = "Low"
+    elif probability < 0.70:
+        risk = "Medium"
+    else:
+        risk = "High"
+
+    # Show result
+    st.metric("Churn Probability", f"{probability:.1%}")
+
+    st.progress(float(probability))
+
+    st.write("Risk Level:", risk)
+
