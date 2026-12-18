@@ -1,12 +1,19 @@
 import streamlit as st
 import pandas as pd
 import joblib
+import os
+
+st.title("Customer Churn Prediction")
 
 # Load model
-model = joblib.load("model.pkl")
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+model_path = os.path.join(BASE_DIR, "churn_final_model.pkl")
 
-# Website title
-st.title("Customer Churn Prediction")
+try:
+    model = joblib.load(model_path)
+except Exception as e:
+    st.error("churn_final_model.pkl load hocche na. Model ta abar train kore notun pkl banao.")
+    st.stop()
 
 # Customer information
 age = st.number_input("Age", 18, 100, 40)
@@ -43,7 +50,6 @@ else:
 # Prediction button
 if st.button("Predict"):
 
-    # Create customer data
     customer = pd.DataFrame([{
         "Age": age,
         "Gender": gender,
@@ -54,10 +60,8 @@ if st.button("Predict"):
         "TechSupport": tech_support
     }])
 
-    # Predict probability
     probability = model.predict_proba(customer)[0][1]
 
-    # Risk calculation
     if probability < 0.40:
         risk = "Low"
     elif probability < 0.70:
@@ -65,10 +69,6 @@ if st.button("Predict"):
     else:
         risk = "High"
 
-    # Show result
     st.metric("Churn Probability", f"{probability:.1%}")
-
     st.progress(float(probability))
-
     st.write("Risk Level:", risk)
-
